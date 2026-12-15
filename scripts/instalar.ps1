@@ -29,6 +29,19 @@ $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 $Port = 8765
 
+# Registro completo de la instalación, para poder revisar errores después.
+New-Item -ItemType Directory -Force -Path (Join-Path $Root "data\logs") | Out-Null
+try { Start-Transcript -Path (Join-Path $Root "data\logs\instalar.log") -Append | Out-Null } catch { }
+
+# Cualquier error sin controlar se muestra en rojo y termina con código 1,
+# sin cerrar la ventana (la pausa la hace instalar.cmd).
+trap {
+    Write-Host "`nERROR: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "    en: $($_.InvocationInfo.PositionMessage)" -ForegroundColor DarkGray
+    try { Stop-Transcript | Out-Null } catch { }
+    exit 1
+}
+
 function Paso($texto) { Write-Host "`n==> $texto" -ForegroundColor Cyan }
 function Ok($texto) { Write-Host "    $texto" -ForegroundColor Green }
 function Aviso($texto) { Write-Host "    $texto" -ForegroundColor Yellow }
@@ -200,3 +213,5 @@ Write-Host @"
 "@
 
 Write-Host "`nListo." -ForegroundColor Green
+try { Stop-Transcript | Out-Null } catch { }
+exit 0
