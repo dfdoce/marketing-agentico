@@ -70,7 +70,11 @@ class BrowserExtensionAdapter:
                     sender = excluded.sender,
                     recipients = excluded.recipients,
                     subject = excluded.subject,
-                    body = excluded.body,
+                    -- La lista solo trae un extracto: no pisar un cuerpo completo
+                    -- ya guardado con uno más corto.
+                    body = CASE
+                        WHEN length(COALESCE(excluded.body, '')) >= length(COALESCE(messages.body, ''))
+                        THEN excluded.body ELSE messages.body END,
                     received_at = excluded.received_at
                 """,
                 (

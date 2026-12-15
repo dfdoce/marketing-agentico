@@ -129,6 +129,12 @@ def create_app(settings: Settings | None = None, provider: AIProvider | None = N
     def extension_ingest(items: list[IncomingMessage]) -> dict:
         return {"ingested": adapter.ingest(items)}
 
+    @app.post("/mailbox/sync", dependencies=auth)
+    def mailbox_sync(limit: int = 50) -> dict:
+        """Pide a la extensión que lea la bandeja en su próxima consulta."""
+        command_id = adapter.enqueue("fetch_messages", {"limit": min(max(limit, 1), 200)})
+        return {"command_id": command_id, "status": "queued"}
+
     @app.get("/extension/commands", dependencies=auth)
     def extension_commands() -> list[dict]:
         return adapter.pending_commands()
