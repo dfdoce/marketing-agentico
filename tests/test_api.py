@@ -142,3 +142,17 @@ def test_dotenv_loading(tmp_path, monkeypatch):
     assert s.ai_provider == "ollama"
     assert s.bridge_token == "abc"
     assert s.allow_external is True  # el entorno gana al .env
+
+
+def test_list_preview_does_not_overwrite_full_body(client):
+    ingest(client, {**MSG, "body": "Cuerpo completo del correo con todos los detalles."})
+    ingest(client, {**MSG, "body": "Cuerpo completo"})
+    msg = client.get("/messages/browser:abc", headers=HEADERS).json()
+    assert msg["body"] == "Cuerpo completo del correo con todos los detalles."
+
+
+def test_mailbox_sync_queues_fetch(client):
+    r = client.post("/mailbox/sync?limit=20", headers=HEADERS)
+    assert r.json()["status"] == "queued"
+    cmds = client.get("/extension/commands", headers=HEADERS).json()
+    assert cmds[0]["kind"] == "fetch_messages" and cmds[0]["payload"] == {"limit": 20}
