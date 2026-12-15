@@ -1,2 +1,4 @@
-scripts/*.ps1 text eol=crlf
-*.cmd text eol=crlf
+# Los scripts de Windows se guardan tal cual (CRLF y, en .ps1, UTF-8 con BOM)
+# para que funcionen igual si se clonan o si se descargan en ZIP.
+*.cmd -text
+*.ps1 -text
