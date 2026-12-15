@@ -200,8 +200,12 @@ if (Tiene "claude") { Ok "Claude Code está instalado: puedes usar MA_AI_PROVIDE
 Paso "Extensión de Chrome"
 $cfg = Leer-Env
 if ($cfg["MA_BRIDGE_TOKEN"]) {
-    Set-Clipboard -Value $cfg["MA_BRIDGE_TOKEN"]
-    Ok "He copiado el token al portapapeles."
+    try {
+        Set-Clipboard -Value $cfg["MA_BRIDGE_TOKEN"]
+        Ok "He copiado el token al portapapeles."
+    } catch {
+        Aviso "No he podido copiar el token al portapapeles. Lo tienes en el archivo .env (línea MA_BRIDGE_TOKEN)."
+    }
 }
 Write-Host @"
     Primera vez:
