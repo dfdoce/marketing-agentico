@@ -39,6 +39,7 @@ def load_dotenv(path: Path = Path(".env")) -> dict[str, str]:
 class Settings:
     db_path: Path = Path("data/marketing.sqlite3")
     skills_dir: Path = Path("skills")
+    classification_config: Path = Path("config/clasificacion.toml")
     # Token compartido con la extensión del navegador (cabecera X-Bridge-Token).
     bridge_token: str = ""
     # Proveedor de IA: none | ollama | claude_cli | claude_api
@@ -58,6 +59,7 @@ class Settings:
         return cls(
             db_path=Path(env.get("MA_DB_PATH", "data/marketing.sqlite3")),
             skills_dir=Path(env.get("MA_SKILLS_DIR", "skills")),
+            classification_config=Path(env.get("MA_CLASSIFICATION_CONFIG", "config/clasificacion.toml")),
             bridge_token=env.get("MA_BRIDGE_TOKEN", ""),
             ai_provider=env.get("MA_AI_PROVIDER", "none"),
             allow_external=_bool(env.get("MA_ALLOW_EXTERNAL")),

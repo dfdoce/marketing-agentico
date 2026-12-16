@@ -11,13 +11,14 @@ HEADERS = {"X-Bridge-Token": TOKEN}
 class FakeProvider:
     name = "fake"
 
-    def __init__(self, off_device: bool = False):
+    def __init__(self, off_device: bool = False, reply: str = "Gracias por escribirnos."):
         self.sends_data_off_device = off_device
+        self.reply = reply
         self.calls: list[tuple[str, str | None]] = []
 
-    def generate(self, prompt, *, system=None):
+    def generate(self, prompt, *, system=None, json_output=False):
         self.calls.append((prompt, system))
-        return "Gracias por escribirnos."
+        return self.reply
 
 
 def make_client(tmp_path, provider=None, **overrides):

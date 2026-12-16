@@ -1,10 +1,16 @@
 {
   "manifest_version": 3,
   "name": "marketing-agentico",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Conecta la web de tu correo con la API local de marketing-agentico.",
   "permissions": ["storage", "alarms", "scripting", "activeTab"],
-  "host_permissions": ["http://127.0.0.1:8765/*"],
+  "host_permissions": [
+    "http://127.0.0.1:8765/*",
+    "https://outlook.office.com/*",
+    "https://outlook.office365.com/*",
+    "https://outlook.cloud.microsoft/*",
+    "https://outlook.live.com/*"
+  ],
   "background": { "service_worker": "background.js" },
   "action": { "default_popup": "popup.html", "default_title": "marketing-agentico" },
   "options_page": "options.html"

@@ -1,0 +1,11 @@
+{
+  "name": "marketing-agentico-extension",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test extension/tests/*.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.0"
+  }
+}

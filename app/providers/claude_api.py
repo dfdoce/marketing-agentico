@@ -17,7 +17,7 @@ class ClaudeAPIProvider:
         self.max_tokens = max_tokens
         self.timeout_s = timeout_s
 
-    def generate(self, prompt: str, *, system: str | None = None) -> str:
+    def generate(self, prompt: str, *, system: str | None = None, json_output: bool = False) -> str:
         body = {
             "model": self.model,
             "max_tokens": self.max_tokens,

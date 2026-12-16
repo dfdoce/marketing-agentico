@@ -15,7 +15,7 @@ class ClaudeCLIProvider:
         self.cli_path = cli_path
         self.timeout_s = timeout_s
 
-    def generate(self, prompt: str, *, system: str | None = None) -> str:
+    def generate(self, prompt: str, *, system: str | None = None, json_output: bool = False) -> str:
         cmd = [self.cli_path, "-p", "--output-format", "text"]
         if system:
             cmd += ["--append-system-prompt", system]
