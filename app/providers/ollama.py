@@ -17,15 +17,18 @@ class OllamaProvider:
     def sends_data_off_device(self) -> bool:
         return not is_local_url(self.base_url)
 
-    def generate(self, prompt: str, *, system: str | None = None) -> str:
+    def generate(self, prompt: str, *, system: str | None = None, json_output: bool = False) -> str:
+        payload = {
+            "model": self.model,
+            "prompt": prompt,
+            "system": system or "",
+            "stream": False,
+        }
+        if json_output:
+            payload["format"] = "json"
         resp = httpx.post(
             f"{self.base_url}/api/generate",
-            json={
-                "model": self.model,
-                "prompt": prompt,
-                "system": system or "",
-                "stream": False,
-            },
+            json=payload,
             timeout=self.timeout_s,
         )
         resp.raise_for_status()

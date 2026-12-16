@@ -37,7 +37,10 @@ class AIProvider(Protocol):
     def sends_data_off_device(self) -> bool:
         ...
 
-    def generate(self, prompt: str, *, system: str | None = None) -> str:
+    def generate(self, prompt: str, *, system: str | None = None, json_output: bool = False) -> str:
+        """Devuelve el texto generado. Con json_output=True se pide un objeto
+        JSON (los proveedores que lo soportan lo fuerzan; el resto lo recibe
+        en las instrucciones)."""
         ...
 
 

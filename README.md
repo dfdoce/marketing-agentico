@@ -59,6 +59,13 @@ Web del correo  <->  Extensión Chrome (conector de sitio)  <->  API local (Fast
     Pensado para uso individual y supervisado.
   - `claude_api`: API de Anthropic con `MA_ANTHROPIC_API_KEY`. Es la vía
     adecuada para procesos automáticos desatendidos.
+- **Clasificación** (`config/clasificacion.toml`): categorías y reglas que
+  puedes editar sin tocar código. Primero deciden las reglas (remitente,
+  dominio, palabras del asunto o del cuerpo); si ninguna encaja, la IA elige
+  entre tus categorías. Si no hay IA, falla o duda, el correo queda marcado
+  para revisión. Para personalizarlo, cópialo como
+  `config/clasificacion.local.toml` y edita la copia: las actualizaciones no
+  la tocan.
 - **Skills** (`skills/*.md`): instrucciones en Markdown para cada tarea.
 - **Sin envío**: en esta fase solo se leen correos y se crean borradores.
   No existe ninguna función de envío.
@@ -75,7 +82,10 @@ el token en la cabecera `X-Bridge-Token`.
 | Método | Ruta | Para qué |
 |---|---|---|
 | GET | `/health` | Estado, proveedor de IA y si se permiten datos fuera |
-| GET | `/messages`, `/messages/{id}` | Leer correos guardados |
+| GET | `/messages`, `/messages/{id}` | Leer correos guardados, con su clasificación (filtros `category` y `needs_review`) |
+| POST | `/messages/classify` | Clasifica los correos pendientes |
+| POST | `/messages/{id}/classify` | Clasifica (o reclasifica) un correo |
+| GET | `/classification/categories` | Categorías configuradas |
 | POST | `/messages/{id}/draft` | Generar un borrador con una skill (`push_to_mailbox` lo deja como borrador en el buzón) |
 | GET | `/drafts`, `/skills` | Borradores generados y skills disponibles |
 | POST | `/mailbox/sync` | Pide a la extensión que lea la bandeja |

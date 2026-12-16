@@ -1,0 +1,54 @@
+# Clasificación de correos entrantes.
+#
+# Para personalizarlo, copia este archivo como clasificacion.local.toml en
+# esta misma carpeta y edita la copia: se usa en su lugar y las
+# actualizaciones no la tocan. Se vuelve a leer en cada clasificación. Primero se aplican las reglas, en orden: la primera que
+# encaja decide. Si ninguna encaja, se pregunta a la IA configurada.
+# Si la IA no está disponible o duda, el correo queda para revisión.
+
+# Por debajo de esta confianza (0 a 1) el correo se marca para revisión.
+confianza_minima = 0.6
+
+# Categorías posibles. La IA solo puede elegir una de estas.
+[categorias]
+consulta_comercial = "Petición de información, precios o presupuesto sobre productos o servicios"
+pedido = "Confirmación, cambio o seguimiento de un pedido o contratación"
+soporte = "Incidencia, queja o problema con un producto o servicio ya contratado"
+proveedor = "Correos de proveedores, facturas recibidas o asuntos administrativos"
+colaboracion = "Propuestas de colaboración, prensa, eventos o patrocinio"
+interno = "Correos de compañeros de la propia empresa"
+newsletter = "Boletines, publicidad o notificaciones automáticas"
+otros = "Cualquier otra cosa"
+
+# Reglas. Campos disponibles (todos opcionales, todos deben cumplirse):
+#   remitente           lista de direcciones exactas
+#   remitente_contiene  lista de textos que aparecen en la dirección
+#   remitente_dominio   lista de dominios (ej. "miempresa.com")
+#   asunto_contiene     lista de textos; basta con que aparezca uno
+#   cuerpo_contiene     lista de textos; basta con que aparezca uno
+# Y lo que asignan:
+#   categoria, urgencia ("baja" | "normal" | "alta")
+# Una regla sin categoria solo marca la urgencia y se siguen mirando las demás.
+# Las comparaciones no distinguen mayúsculas ni acentos.
+
+[[regla]]
+nombre = "Boletines y notificaciones automáticas"
+remitente_contiene = ["noreply", "no-reply", "newsletter", "notificaciones", "notifications"]
+categoria = "newsletter"
+urgencia = "baja"
+
+[[regla]]
+nombre = "Facturas"
+asunto_contiene = ["factura", "invoice"]
+categoria = "proveedor"
+
+[[regla]]
+nombre = "Urgente en el asunto"
+asunto_contiene = ["urgente", "urgent"]
+urgencia = "alta"
+
+# Ejemplo para correos internos: cambia el dominio por el de tu empresa.
+# [[regla]]
+# nombre = "Compañeros"
+# remitente_dominio = ["miempresa.com"]
+# categoria = "interno"

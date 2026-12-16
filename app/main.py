@@ -12,9 +12,10 @@ import secrets
 from fastapi import Depends, FastAPI, Header, HTTPException
 
 from app.adapters import BrowserExtensionAdapter
+from app.classify import Classifier, ClassifierConfig
 from app.config import Settings
 from app.db import Database, dumps, loads
-from app.models import CommandResult, Draft, DraftRequest, IncomingMessage, MailMessage
+from app.models import Classification, CommandResult, Draft, DraftRequest, IncomingMessage, MailMessage
 from app.providers import AIProvider, ExternalDataBlocked, build_provider
 from app.providers.base import guard
 from app.skills import load_skills
@@ -52,16 +53,100 @@ def create_app(settings: Settings | None = None, provider: AIProvider | None = N
 
     # --- Lectura --------------------------------------------------------------
 
+    def _attach_classifications(messages: list[MailMessage]) -> list[MailMessage]:
+        if not messages:
+            return messages
+        marks = ",".join("?" for _ in messages)
+        rows = db.query(f"SELECT * FROM classifications WHERE message_id IN ({marks})", tuple(m.id for m in messages))
+        by_id = {r["message_id"]: r for r in rows}
+        for m in messages:
+            r = by_id.get(m.id)
+            if r:
+                m.classification = Classification(
+                    **{**r, "reasons": loads(r["reasons"], []), "needs_review": bool(r["needs_review"])}
+                )
+        return messages
+
     @app.get("/messages", response_model=list[MailMessage], dependencies=auth)
-    def list_messages(limit: int = 50) -> list[MailMessage]:
-        return adapter.list_messages(limit=min(max(limit, 1), 500))
+    def list_messages(
+        limit: int = 50, category: str | None = None, needs_review: bool | None = None
+    ) -> list[MailMessage]:
+        limit = min(max(limit, 1), 500)
+        filtering = category is not None or needs_review is not None
+        msgs = _attach_classifications(adapter.list_messages(limit=500 if filtering else limit))
+        if category is not None:
+            msgs = [m for m in msgs if m.classification and m.classification.category == category]
+        if needs_review is not None:
+            msgs = [m for m in msgs if m.classification and m.classification.needs_review == needs_review]
+        return msgs[:limit]
 
     @app.get("/messages/{message_id}", response_model=MailMessage, dependencies=auth)
     def get_message(message_id: str) -> MailMessage:
         msg = adapter.get_message(message_id)
         if not msg:
             raise HTTPException(404, "Mensaje no encontrado")
-        return msg
+        return _attach_classifications([msg])[0]
+
+    # --- Clasificación ----------------------------------------------------------
+
+    def _classifier() -> Classifier:
+        try:
+            config = ClassifierConfig.load(settings.classification_config)
+        except (OSError, ValueError) as exc:
+            raise HTTPException(500, f"Configuración de clasificación no válida: {exc}") from exc
+        return Classifier(config, ai, settings.allow_external)
+
+    def _store_classification(message_id: str, c: Classification) -> None:
+        db.execute(
+            """
+            INSERT INTO classifications
+                (message_id, category, intent, language, urgency, confidence, method, reasons, needs_review)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(message_id) DO UPDATE SET
+                category = excluded.category, intent = excluded.intent,
+                language = excluded.language, urgency = excluded.urgency,
+                confidence = excluded.confidence, method = excluded.method,
+                reasons = excluded.reasons, needs_review = excluded.needs_review,
+                classified_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+            """,
+            (message_id, c.category, c.intent, c.language, c.urgency, c.confidence,
+             c.method, dumps(c.reasons), int(c.needs_review)),
+        )
+
+    @app.get("/classification/categories", dependencies=auth)
+    def classification_categories() -> dict[str, str]:
+        return _classifier().config.categories
+
+    @app.post("/messages/classify", dependencies=auth)
+    def classify_many(limit: int = 50, only_pending: bool = True) -> dict:
+        """Clasifica los mensajes guardados (por defecto, solo los que no lo están)."""
+        classifier = _classifier()
+        limit = min(max(limit, 1), 500)
+        sql = "SELECT m.id FROM messages m"
+        if only_pending:
+            sql += " LEFT JOIN classifications c ON c.message_id = m.id WHERE c.message_id IS NULL"
+        sql += " ORDER BY COALESCE(m.received_at, m.ingested_at) DESC LIMIT ?"
+        ids = [r["id"] for r in db.query(sql, (limit,))]
+        review = 0
+        by_category: dict[str, int] = {}
+        for mid in ids:
+            msg = adapter.get_message(mid)
+            if not msg:
+                continue
+            c = classifier.classify(msg)
+            _store_classification(mid, c)
+            review += int(c.needs_review)
+            by_category[c.category] = by_category.get(c.category, 0) + 1
+        return {"classified": len(ids), "needs_review": review, "by_category": by_category}
+
+    @app.post("/messages/{message_id}/classify", response_model=Classification, dependencies=auth)
+    def classify_one(message_id: str) -> Classification:
+        msg = adapter.get_message(message_id)
+        if not msg:
+            raise HTTPException(404, "Mensaje no encontrado")
+        c = _classifier().classify(msg)
+        _store_classification(message_id, c)
+        return c
 
     # --- Borradores -----------------------------------------------------------
 
